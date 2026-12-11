@@ -34,7 +34,7 @@ td{padding:2px}td input{padding:6px 4px;font-size:14px}td.v{text-align:right;whi
 .rec img{width:72px;height:72px;object-fit:cover;border-radius:6px}
 .rec .t{flex:1;font-size:14px}.day{background:#23292e;color:#fff;border-radius:6px;padding:8px 10px;margin-top:10px;font-size:14px}.rec a,.rec .x{font-size:13px;color:var(--acc);margin-right:10px;background:none;border:0;padding:0;width:auto;font-weight:600}
 </style></head><body>
-<header><h1>Bajantes: progresiva y hormigón</h1></header>
+<header><h1>Bajantes: progresiva y hormigón <span style="font-size:12px;font-weight:400;opacity:.7">v5 · Excel .xlsx</span></h1></header>
 <main>
 
 <section><h2>1. Foto y progresiva</h2>
@@ -182,7 +182,7 @@ function list(){
   h+=rs.map(r=>`<div class="rec">${r.foto?`<img src="${r.foto}" alt="">`:''}<div class="t"><b>Prog. ${r.prog||'s/d'}</b> ${r.nom||''}<br>${hm(r.id)}<br>Teórico ${f(r.teo)} · Real ${f(r.real)} · <b>${r.pct>0?'+':''}${f(r.pct,1)} %</b><br>
   ${r.foto?`<a href="${r.foto}" download="prog_${(r.prog||'sd').replace('+','_')}.jpg">Foto</a>`:''}<button class="x" data-r="${r.id}">Borrar</button></div></div>`).join('')});
  $('recs').innerHTML=h||'<span class="mut">No hay registros en este rango.</span>';
- $('csv').textContent='Exportar a Excel ('+A.length+' registro'+(A.length==1?'':'s')+')';
+ $('csv').textContent='Descargar Excel .xlsx ('+A.length+' registro'+(A.length==1?'':'s')+')';
  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Borrar este registro?'))return;await del(+b.dataset.r);R=R.filter(r=>r.id!=b.dataset.r);list()})}
 $('fd').oninput=$('fh').oninput=list;
 $('hoy').onclick=()=>{$('fd').value=$('fh').value=dayOf(Date.now());list()};
