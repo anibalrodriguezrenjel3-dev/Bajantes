@@ -166,6 +166,7 @@ const tx=async(m,fn)=>{const db=await DB;return new Promise((ok,no)=>{const t=db
 const getAll=()=>tx('readonly',s=>s.getAll()),put=o=>tx('readwrite',s=>s.put(o)),del=id=>tx('readwrite',s=>s.delete(id));
 const dayOf=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dmy=s=>s.split('-').reverse().join('/');
+const hm=id=>{const d=new Date(id);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 async function saveR(){
  const t=teoTotal(),r=mixTotal(),id=Date.now(),dia=$('fec').value||dayOf(id);
  const o={id,dia,fecha:dmy(dia)+' '+new Date(id).toLocaleTimeString('es-BO'),prog:$('prog').value,nom:$('nom').value,
@@ -178,7 +179,7 @@ function list(){
  const A=shown(),G=new Map();A.forEach(r=>{if(!G.has(r.dia))G.set(r.dia,[]);G.get(r.dia).push(r)});
  let h='';G.forEach((rs,d)=>{const t=rs.reduce((s,r)=>s+r.teo,0),v=rs.reduce((s,r)=>s+r.real,0),p=t?(v-t)/t*100:0;
   h+=`<div class="day"><b>${dmy(d)}</b> · ${rs.length} registro${rs.length>1?'s':''}<br>Teórico ${f(t)} · Real ${f(v)} · ${p>0?'+':''}${f(p,1)} %</div>`;
-  h+=rs.map(r=>`<div class="rec">${r.foto?`<img src="${r.foto}" alt="">`:''}<div class="t"><b>Prog. ${r.prog||'s/d'}</b> ${r.nom||''}<br>${r.fecha.split(' ').pop()}<br>Teórico ${f(r.teo)} · Real ${f(r.real)} · <b>${r.pct>0?'+':''}${f(r.pct,1)} %</b><br>
+  h+=rs.map(r=>`<div class="rec">${r.foto?`<img src="${r.foto}" alt="">`:''}<div class="t"><b>Prog. ${r.prog||'s/d'}</b> ${r.nom||''}<br>${hm(r.id)}<br>Teórico ${f(r.teo)} · Real ${f(r.real)} · <b>${r.pct>0?'+':''}${f(r.pct,1)} %</b><br>
   ${r.foto?`<a href="${r.foto}" download="prog_${(r.prog||'sd').replace('+','_')}.jpg">Foto</a>`:''}<button class="x" data-r="${r.id}">Borrar</button></div></div>`).join('')});
  $('recs').innerHTML=h||'<span class="mut">No hay registros en este rango.</span>';
  $('csv').textContent='Exportar a Excel ('+A.length+' registro'+(A.length==1?'':'s')+')';
@@ -191,7 +192,10 @@ $('csv').onclick=()=>{
  const A=shown();if(!A.length){alert('No hay registros para exportar.');return}
  const n=x=>f(x).replace('.',','),q=s=>'"'+String(s).replace(/"/g,'""')+'"';
  const rows=[['Fecha','Hora','Progresiva','Bajante','Latitud','Longitud','L','Dentellones','Vol teorico m3','Vol real m3','Dif m3','Dif %']];
- A.slice().reverse().forEach(r=>rows.push([dmy(r.dia),r.fecha.split(' ').pop(),r.prog,r.nom,r.lat===''?'':f(r.lat,6),r.lon===''?'':f(r.lon,6),r.L,r.n,n(r.teo),n(r.real),n(r.dif),f(r.pct,1).replace('.',',')]));
+ A.slice().reverse().forEach(r=>rows.push([dmy(r.dia),hm(r.id),r.prog,r.nom,r.lat===''?'':f(r.lat,6),r.lon===''?'':f(r.lon,6),r.L,r.n,n(r.teo),n(r.real),n(r.dif),f(r.pct,1).replace('.',',')]));
+ const g={};A.forEach(r=>{const o=g[r.dia]=g[r.dia]||{n:0,t:0,v:0};o.n++;o.t+=r.teo;o.v+=r.real});
+ rows.push([]);rows.push(['Resumen por dia','Registros','Vol teorico m3','Vol real m3','Dif m3','Dif %']);
+ Object.keys(g).sort().forEach(d=>{const o=g[d];rows.push([dmy(d),o.n,n(o.t),n(o.v),n(o.v-o.t),f(o.t?(o.v-o.t)/o.t*100:0,1).replace('.',',')])});
  dl(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}),'bajantes_'+($('fd').value||'inicio')+'_a_'+($('fh').value||dayOf(Date.now()))+'.csv')};
 $('bk').onclick=()=>dl(new Blob([JSON.stringify(R)],{type:'application/json'}),'respaldo_bajantes_'+dayOf(Date.now())+'.json');
 $('rs').onclick=()=>$('rsf').click();
