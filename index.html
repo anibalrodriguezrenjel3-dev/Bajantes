@@ -63,6 +63,7 @@ td{padding:2px}td input{padding:6px 4px;font-size:14px}td.v{text-align:right;whi
 <div>Teórico<b id="r1">0</b></div><div>Real<b id="r2">0</b></div>
 <div>Diferencia<b id="r3">0</b></div><div>Diferencia %<b id="r4">0</b></div></div>
 <div id="flag" class="flag" hidden></div>
+<label for="fec">Fecha del registro (puede ser una anterior)</label><input id="fec" type="date">
 <button id="save">Guardar registro</button>
 </section>
 
@@ -166,11 +167,11 @@ const getAll=()=>tx('readonly',s=>s.getAll()),put=o=>tx('readwrite',s=>s.put(o))
 const dayOf=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dmy=s=>s.split('-').reverse().join('/');
 async function saveR(){
- const t=teoTotal(),r=mixTotal(),id=Date.now();
- const o={id,dia:dayOf(id),fecha:new Date(id).toLocaleString('es-BO'),prog:$('prog').value,nom:$('nom').value,
+ const t=teoTotal(),r=mixTotal(),id=Date.now(),dia=$('fec').value||dayOf(id);
+ const o={id,dia,fecha:dmy(dia)+' '+new Date(id).toLocaleTimeString('es-BO'),prog:$('prog').value,nom:$('nom').value,
   lat:pos?pos.lat:'',lon:pos?pos.lon:'',L:S.L,n:S.n,teo:t,real:r,dif:r-t,pct:t?(r-t)/t*100:0,foto:photo};
  try{await put(o)}catch(e){alert('No se pudo guardar: '+e);return}
- R.unshift(o);S.mix=[];saveS();photo=null;img=null;pos=null;$('prev').hidden=true;$('prog').value='';$('nom').value='';calc();list();alert('Registro guardado')}
+ R.unshift(o);S.mix=[];saveS();photo=null;img=null;pos=null;$('prev').hidden=true;$('prog').value='';$('nom').value='';$('fec').value=dayOf(Date.now());calc();list();alert('Registro guardado')}
 $('save').onclick=()=>{if(!S.mix.length&&!confirm('No hay volumen real cargado. ¿Guardar igual?'))return;saveR()};
 const shown=()=>R.filter(r=>(!$('fd').value||r.dia>=$('fd').value)&&(!$('fh').value||r.dia<=$('fh').value));
 function list(){
@@ -200,6 +201,6 @@ $('rsf').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;
  const old=localStorage.getItem('bj_r');if(old){for(const r of JSON.parse(old)){r.dia=r.dia||dayOf(r.id);await put(r)}localStorage.removeItem('bj_r');R=await getAll()}
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
  R.sort((a,b)=>b.id-a.id);list()})();
-$('L').value=S.L;$('N').value=S.n;$('tol').value=S.tol;buildTable();calc();
+$('fec').value=dayOf(Date.now());$('L').value=S.L;$('N').value=S.n;$('tol').value=S.tol;buildTable();calc();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
