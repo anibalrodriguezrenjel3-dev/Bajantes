@@ -188,15 +188,43 @@ $('fd').oninput=$('fh').oninput=list;
 $('hoy').onclick=()=>{$('fd').value=$('fh').value=dayOf(Date.now());list()};
 $('todo').onclick=()=>{$('fd').value=$('fh').value='';list()};
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()};
-$('csv').onclick=()=>{
- const A=shown();if(!A.length){alert('No hay registros para exportar.');return}
- const n=x=>f(x).replace('.',','),q=s=>'"'+String(s).replace(/"/g,'""')+'"';
- const rows=[['Fecha','Hora','Progresiva','Bajante','Latitud','Longitud','L','Dentellones','Vol teorico m3','Vol real m3','Dif m3','Dif %']];
- A.slice().reverse().forEach(r=>rows.push([dmy(r.dia),hm(r.id),r.prog,r.nom,r.lat===''?'':f(r.lat,6),r.lon===''?'':f(r.lon,6),r.L,r.n,n(r.teo),n(r.real),n(r.dif),f(r.pct,1).replace('.',',')]));
+const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=-1;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0};
+function zipBlob(files){
+ const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+ const u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];
+ for(const f of files){const nm=enc.encode(f.n),d=enc.encode(f.d),c=crc32(d);
+  const lh=new Uint8Array([0x50,0x4b,3,4,...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(nm.length),...u16(0)]);
+  parts.push(lh,nm,d);
+  cd.push(new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(nm.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nm);
+  off+=lh.length+nm.length+d.length}
+ const cs=cd.reduce((s,x)=>s+x.length,0);
+ const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cs),...u32(off),0,0]);
+ return new Blob([...parts,...cd,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const xesc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+const xsheet=(rows,w)=>'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>'+w.map((x,i)=>`<col min="${i+1}" max="${i+1}" width="${x}" customWidth="1"/>`).join('')+'</cols><sheetData>'+rows.map((r,y)=>`<row r="${y+1}">`+r.map((c,i)=>{const o=c!==null&&typeof c=='object'?c:{v:c};if(o.v===''||o.v==null)return'';const a=String.fromCharCode(65+i)+(y+1),s=o.s||0;
+  return typeof o.v=='number'?`<c r="${a}" s="${s}"><v>${o.v}</v></c>`:`<c r="${a}" t="inlineStr" s="${s}"><is><t xml:space="preserve">${xesc(o.v)}</t></is></c>`}).join('')+'</row>').join('')+'</sheetData></worksheet>';
+const serial=d=>{const[y,m,x]=d.split('-').map(Number);return Math.round(Date.UTC(y,m-1,x)/864e5)+25569};
+function xlsxBlob(A){
+ const H=a=>a.map(v=>({v,s:3}));
+ const r1=[H(['Fecha','Hora','Progresiva','Bajante','Latitud','Longitud','L (m)','Dentellones','Vol teórico m³','Vol real m³','Dif m³','Dif %'])];
+ A.slice().reverse().forEach(r=>r1.push([{v:serial(r.dia),s:1},hm(r.id),r.prog,r.nom,r.lat===''?'':+r.lat,r.lon===''?'':+r.lon,+r.L,+r.n,{v:r.teo,s:2},{v:r.real,s:2},{v:r.dif,s:2},{v:r.pct,s:4}]));
  const g={};A.forEach(r=>{const o=g[r.dia]=g[r.dia]||{n:0,t:0,v:0};o.n++;o.t+=r.teo;o.v+=r.real});
- rows.push([]);rows.push(['Resumen por dia','Registros','Vol teorico m3','Vol real m3','Dif m3','Dif %']);
- Object.keys(g).sort().forEach(d=>{const o=g[d];rows.push([dmy(d),o.n,n(o.t),n(o.v),n(o.v-o.t),f(o.t?(o.v-o.t)/o.t*100:0,1).replace('.',',')])});
- dl(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}),'bajantes_'+($('fd').value||'inicio')+'_a_'+($('fh').value||dayOf(Date.now()))+'.csv')};
+ const r2=[H(['Fecha','Registros','Vol teórico m³','Vol real m³','Dif m³','Dif %'])];let T={n:0,t:0,v:0};
+ Object.keys(g).sort().forEach(d=>{const o=g[d];T.n+=o.n;T.t+=o.t;T.v+=o.v;r2.push([{v:serial(d),s:1},o.n,{v:o.t,s:2},{v:o.v,s:2},{v:o.v-o.t,s:2},{v:o.t?(o.v-o.t)/o.t*100:0,s:4}])});
+ r2.push([{v:'Total',s:3},{v:T.n,s:3},{v:T.t,s:2},{v:T.v,s:2},{v:T.v-T.t,s:2},{v:T.t?(T.v-T.t)/T.t*100:0,s:4}]);
+ const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+ const xf=(n,f,a)=>`<xf numFmtId="${n}" fontId="${f}" fillId="0" borderId="0" xfId="0"${a||''}/>`;
+ return zipBlob([
+ {n:'[Content_Types].xml',d:X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+ {n:'_rels/.rels',d:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+ {n:'xl/workbook.xml',d:X+`<workbook ${NS} xmlns:r="${R}"><sheets><sheet name="Registros" sheetId="1" r:id="rId1"/><sheet name="Resumen por día" sheetId="2" r:id="rId2"/></sheets></workbook>`},
+ {n:'xl/_rels/workbook.xml.rels',d:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${R}/styles" Target="styles.xml"/></Relationships>`},
+ {n:'xl/styles.xml',d:X+`<styleSheet ${NS}><numFmts count="3"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="0.000"/><numFmt numFmtId="166" formatCode="0.0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5">${xf(0,0)}${xf(164,0,' applyNumberFormat="1"')}${xf(165,0,' applyNumberFormat="1"')}${xf(0,1,' applyFont="1"')}${xf(166,0,' applyNumberFormat="1"')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+ {n:'xl/worksheets/sheet1.xml',d:xsheet(r1,[12,8,12,22,12,12,8,12,14,12,10,9])},
+ {n:'xl/worksheets/sheet2.xml',d:xsheet(r2,[14,10,14,12,10,9])}])}
+$('csv').onclick=()=>{const A=shown();if(!A.length){alert('No hay registros para exportar.');return}
+ dl(xlsxBlob(A),'bajantes_'+($('fd').value||'inicio')+'_a_'+($('fh').value||dayOf(Date.now()))+'.xlsx')};
 $('bk').onclick=()=>dl(new Blob([JSON.stringify(R)],{type:'application/json'}),'respaldo_bajantes_'+dayOf(Date.now())+'.json');
 $('rs').onclick=()=>$('rsf').click();
 $('rsf').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;
