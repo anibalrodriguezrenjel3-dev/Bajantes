@@ -34,7 +34,7 @@ td{padding:2px}td input{padding:6px 4px;font-size:14px}td.v{text-align:right;whi
 .rec img{width:72px;height:72px;object-fit:cover;border-radius:6px}
 .rec .t{flex:1;font-size:14px}.day{background:#23292e;color:#fff;border-radius:6px;padding:8px 10px;margin-top:10px;font-size:14px}.rec a,.rec .x{font-size:13px;color:var(--acc);margin-right:10px;background:none;border:0;padding:0;width:auto;font-weight:600}
 </style></head><body>
-<header><h1>Bajantes: progresiva y hormigón <span style="font-size:12px;font-weight:400;opacity:.7">v5 · Excel .xlsx</span></h1></header>
+<header><h1>Bajantes: progresiva y hormigón <span style="font-size:12px;font-weight:400;opacity:.7">v6</span></h1></header>
 <main>
 
 <section><h2>1. Foto y progresiva</h2>
@@ -44,7 +44,7 @@ td{padding:2px}td input{padding:6px 4px;font-size:14px}td.v{text-align:right;whi
 <img id="prev" class="ph" alt="" hidden>
 <label for="prog">Progresiva (editable si el GPS falla)</label>
 <div class="row"><input id="prog" placeholder="ej. 12+345.6" inputmode="text"><button class="ghost" id="regps">Usar GPS</button></div>
-<label for="nom">Bajante / observación</label><input id="nom" placeholder="ej. Bajante lado derecho">
+<label for="nom">Lado / observación</label><input id="nom" placeholder="ej. Lado derecho">
 </section>
 
 <section><h2>2. Volumen teórico</h2>
@@ -179,7 +179,7 @@ function list(){
  const A=shown(),G=new Map();A.forEach(r=>{if(!G.has(r.dia))G.set(r.dia,[]);G.get(r.dia).push(r)});
  let h='';G.forEach((rs,d)=>{const t=rs.reduce((s,r)=>s+r.teo,0),v=rs.reduce((s,r)=>s+r.real,0),p=t?(v-t)/t*100:0;
   h+=`<div class="day"><b>${dmy(d)}</b> · ${rs.length} registro${rs.length>1?'s':''}<br>Teórico ${f(t)} · Real ${f(v)} · ${p>0?'+':''}${f(p,1)} %</div>`;
-  h+=rs.map(r=>`<div class="rec">${r.foto?`<img src="${r.foto}" alt="">`:''}<div class="t"><b>Prog. ${r.prog||'s/d'}</b> ${r.nom||''}<br>${hm(r.id)}<br>Teórico ${f(r.teo)} · Real ${f(r.real)} · <b>${r.pct>0?'+':''}${f(r.pct,1)} %</b><br>
+  h+=rs.map(r=>`<div class="rec">${r.foto?`<img src="${r.foto}" alt="">`:''}<div class="t"><b>Prog. ${r.prog||'s/d'}</b> ${r.nom||''}<br>${hm(r.id)}<br>Longitud ${r.L} m · Dentellones ${r.n}<br>Teórico ${f(r.teo)} · Real ${f(r.real)} · <b>${r.pct>0?'+':''}${f(r.pct,1)} %</b><br>
   ${r.foto?`<a href="${r.foto}" download="prog_${(r.prog||'sd').replace('+','_')}.jpg">Foto</a>`:''}<button class="x" data-r="${r.id}">Borrar</button></div></div>`).join('')});
  $('recs').innerHTML=h||'<span class="mut">No hay registros en este rango.</span>';
  $('csv').textContent='Descargar Excel .xlsx ('+A.length+' registro'+(A.length==1?'':'s')+')';
